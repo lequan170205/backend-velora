@@ -216,7 +216,7 @@ export class AuthController {
     this.setCookies(res, accessToken, refreshToken);
 
     const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
-    res.redirect(`${frontendUrl}`);
+    res.redirect(`${frontendUrl}/chat`);
   }
 
   @Post('forgot-password')
