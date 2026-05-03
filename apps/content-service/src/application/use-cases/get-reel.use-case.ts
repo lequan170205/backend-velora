@@ -11,7 +11,7 @@ export class GetReelUseCase {
 
   async execute(id: string): Promise<Reel | null> {
     try {
-      return await this.repository.incrementViewCount(id);
+      return await this.repository.findById(id);
     } catch {
       return null;
     }
