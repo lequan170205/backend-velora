@@ -23,10 +23,9 @@ export class ChatMapper {
       conversationId: prismaMsg.conversationId,
       senderId: prismaMsg.senderId,
 
-      // 👇 CẬP NHẬT 3 DÒNG NÀY
-      type: prismaMsg.type, // Business Type
-      signalType: prismaMsg.signalType, // Signal Type
-      content: prismaMsg.content, // Ciphertext
+      type: prismaMsg.type,
+      signalType: prismaMsg.signalType,
+      content: prismaMsg.content,
       registrationId: prismaMsg.registrationId ?? undefined,
       createdAt: prismaMsg.createdAt,
       isRecalled: prismaMsg.isRecalled,
@@ -42,56 +41,20 @@ export class ChatMapper {
     });
   }
 
-  private static toReactionMap(
-    value: Prisma.JsonValue | null | undefined,
-  ): MessageReactionMap | undefined {
-    if (!value || typeof value !== 'object' || Array.isArray(value)) {
-      return undefined;
-    }
-
-    const entries = Object.entries(value as Record<string, unknown>)
-      .map(([userId, reaction]) => {
-        if (!reaction || typeof reaction !== 'object' || Array.isArray(reaction)) {
-          return null;
-        }
-
-        const emoji = (reaction as Record<string, unknown>).emoji;
-        const createdAt = (reaction as Record<string, unknown>).createdAt;
-
-        if (typeof emoji !== 'string' || typeof createdAt !== 'string') {
-          return null;
-        }
-
-        return [userId, { emoji, createdAt }] as const;
-      })
-      .filter((entry): entry is readonly [string, { emoji: string; createdAt: string }] => entry !== null);
-
-    return entries.length > 0 ? Object.fromEntries(entries) : undefined;
-  }
-
-  private static toReplyPreview(
-    value: Prisma.JsonValue | null | undefined,
-  ): MessageReplyPreview | undefined {
-    if (!value || typeof value !== 'object' || Array.isArray(value)) {
-      return undefined;
-    }
-
-    const senderName = (value as Record<string, unknown>).senderName;
-    const content = (value as Record<string, unknown>).content;
-    const type = (value as Record<string, unknown>).type;
-
-    if (
-      typeof senderName !== 'string' ||
-      typeof content !== 'string' ||
-      !['text', 'image', 'video', 'file', 'call'].includes(String(type))
-    ) {
-      return undefined;
-    }
-
+  static toDto(domain: Message) {
     return {
-      senderName,
-      content,
-      type: type as MessageReplyPreview['type'],
+      id: domain.id,
+      conversationId: domain.conversationId,
+      senderId: domain.senderId,
+      content: domain.content,
+      type: domain.type,
+      signalType: domain.signalType,
+      createdAt: domain.createdAt.toISOString(),
+      createdAtMs: domain.createdAt.getTime(),
+      readBy: domain.readBy.map((r) => ({
+        userId: r.userId,
+        at: r.at.toISOString(),
+      })),
     };
   }
 }
