@@ -1,6 +1,6 @@
-import { BOT_USER_ID } from '@common/constants/seed.constants';
 import { CurrentUser } from '@common/auth/decorators/current-user.decorator';
 import type { AuthUser } from '@common/auth/interfaces/auth-user.interface';
+import { BOT_USER_ID } from '@common/constants/seed.constants';
 import { ChatWithBotDto } from '@common/conversation/dtos/chat-with-bot.dto';
 import { ConversationDto } from '@common/conversation/dtos/conversation.dto';
 import { CreateConversationDto } from '@common/conversation/dtos/create-conversation.dto';
@@ -91,6 +91,24 @@ export class ConversationController {
     );
   }
 
+  @Post(':id/messages/:messageId/recall')
+  @ApiOperation({ summary: 'Thu hồi một tin nhắn' })
+  @ApiOkResponse({ type: MessageDto })
+  async recallMessage(
+    @Param('id') conversationId: string,
+    @Param('messageId') messageId: string,
+    @CurrentUser() user: AuthUser,
+  ): Promise<MessageDto> {
+    const source$ = this.conversationClient.send('recall_message', {
+      conversationId,
+      messageId,
+      userId: user.id,
+    });
+
+    return (await lastValueFrom(source$)) as MessageDto;
+  }
+
+  // --- 3. LẤY CHI TIẾT CONVERSATION ---
   @Get(':id')
   @ApiOperation({ summary: 'Lấy thông tin cuộc hội thoại' })
   async getConversation(

@@ -175,6 +175,98 @@ export class ConversationMicroserviceController {
     }
   }
 
+  @MessagePattern('add_reaction')
+  async handleAddReaction(
+    @Payload() data: { messageId: string; userId: string; emoji: string },
+  ) {
+    try {
+      const message = await this.chatRepository.addReaction(
+        data.messageId,
+        data.userId,
+        data.emoji,
+      );
+
+      this.chatGateway.server
+        .to(message.conversationId)
+        .emit('message_reaction_updated', message);
+
+      return message;
+    } catch (err: unknown) {
+      const error = err as Error;
+      this.logger.error(`❌ [AddReaction] Error: ${error.message}`);
+      throw new RpcException(error.message);
+    }
+  }
+
+  @MessagePattern('remove_reaction')
+  async handleRemoveReaction(
+    @Payload() data: { messageId: string; userId: string },
+  ) {
+    try {
+      const message = await this.chatRepository.removeReaction(
+        data.messageId,
+        data.userId,
+      );
+
+      this.chatGateway.server
+        .to(message.conversationId)
+        .emit('message_reaction_updated', message);
+
+      return message;
+    } catch (err: unknown) {
+      const error = err as Error;
+      this.logger.error(`❌ [RemoveReaction] Error: ${error.message}`);
+      throw new RpcException(error.message);
+    }
+  }
+
+  @MessagePattern('recall_message')
+  async handleRecallMessage(
+    @Payload() data: { messageId: string; userId: string },
+  ) {
+    try {
+      const result = await this.chatRepository.recallMessage(
+        data.messageId,
+        data.userId,
+      );
+
+      this.chatGateway.server
+        .to(result.message.conversationId)
+        .emit('message_recalled', {
+          messageId: result.message.id,
+          conversationId: result.message.conversationId,
+          recalledAt: result.message.recalledAt,
+        });
+
+      if (result.updatedReplyMessageIds.length > 0) {
+        this.chatGateway.server
+          .to(result.message.conversationId)
+          .emit('reply_previews_updated', {
+            updatedMessageIds: result.updatedReplyMessageIds,
+            previewContent: result.previewContent,
+          });
+      }
+
+      const conversation = await this.chatRepository.findConversation(
+        result.message.conversationId,
+      );
+
+      if (conversation?.participantIds?.length) {
+        conversation.participantIds.forEach((participantId) => {
+          this.chatGateway.server
+            .to(participantId)
+            .emit('conversation_updated', conversation);
+        });
+      }
+
+      return result.message;
+    } catch (err: unknown) {
+      const error = err as Error;
+      this.logger.error(`❌ [RecallMessage] Error: ${error.message}`);
+      throw new RpcException(error.message);
+    }
+  }
+
   @EventPattern('ai.stream_token')
   handleStreamToken(
     @Payload() data: { conversationId: string; userId: string; token: string },
