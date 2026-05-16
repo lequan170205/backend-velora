@@ -27,7 +27,6 @@ export class VerifyGoogleTokenUseCase {
     let payload:
       | {
           email?: string;
-          name?: string;
           picture?: string;
           sub?: string;
         }
@@ -54,7 +53,6 @@ export class VerifyGoogleTokenUseCase {
 
     const profile: GoogleProfile = {
       email: payload.email,
-      fullName: payload.name,
       picture: payload.picture,
       providerId: payload.sub,
       provider: 'google',
