@@ -8,14 +8,14 @@ export class ProduceUseCase {
   ) {}
 
   async execute(
-    roomId: string,
+    callId: string,
     userId: string,
     transportId: string,
     kind: 'audio' | 'video',
     rtpParameters: Record<string, unknown>,
   ) {
     return this.mediaEngine.produce(
-      roomId,
+      callId,
       userId,
       transportId,
       kind,

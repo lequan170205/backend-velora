@@ -1,27 +1,62 @@
-import { Inject, Injectable } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { ICallEventPublisher } from '../../domain/interfaces/call-event.publisher.interface';
+import { ICallMediaEngine } from '../../domain/interfaces/call-media.engine.interface';
 import { ICallSessionRepository } from '../../domain/interfaces/call-session.repository.interface';
+import { ICallStateRepository } from '../../domain/interfaces/call-state.repository.interface';
 
 @Injectable()
 export class RejectCallUseCase {
   constructor(
     @Inject('ICallSessionRepository')
     private readonly sessionRepository: ICallSessionRepository,
+    @Inject('ICallStateRepository')
+    private readonly stateRepository: ICallStateRepository,
     @Inject('ICallEventPublisher')
     private readonly eventPublisher: ICallEventPublisher,
+    @Inject('ICallMediaEngine') private readonly mediaEngine: ICallMediaEngine,
   ) {}
 
   async execute(
-    roomId: string,
+    callId: string,
     userId: string,
     reason = 'rejected',
   ): Promise<void> {
-    await this.sessionRepository.updateStatus(roomId, 'rejected');
+    const session = await this.sessionRepository.findByCallId(callId);
+    if (!session) {
+      throw new NotFoundException('Call not found');
+    }
+
+    if (userId !== session.targetUserId) {
+      throw new ForbiddenException('Only the callee can reject this call');
+    }
+
+    if (session.status === 'active') {
+      throw new ForbiddenException('Active calls cannot be rejected');
+    }
+
+    const now = new Date();
+    session.status = 'rejected';
+    session.endedAt = now;
+    session.updatedAt = now;
+
     await this.eventPublisher.publish('call.rejected', {
-      roomId,
+      callId,
+      conversationId: session.conversationId,
+      initiatorId: session.initiatorId,
+      targetUserId: session.targetUserId,
       userId,
+      callType: session.callType,
       reason,
-      at: new Date().toISOString(),
+      at: now.toISOString(),
     });
+
+    await this.mediaEngine.closeRoom(callId);
+    await this.stateRepository.clearCallState(callId);
+    await this.sessionRepository.delete(callId);
   }
 }
