@@ -26,9 +26,10 @@ describe('OutboxDispatcherService', () => {
 
     execute.mockResolvedValue({ claimed: 0, published: 0, failed: 0 });
 
-    const service = new OutboxDispatcherService(configService, {
-      execute,
-    } as unknown as DispatchOutboxEventsUseCase);
+    const service = new OutboxDispatcherService(
+      configService,
+      { execute } as unknown as DispatchOutboxEventsUseCase,
+    );
 
     return { service, execute };
   };
@@ -41,21 +42,24 @@ describe('OutboxDispatcherService', () => {
     jest.useRealTimers();
   });
 
-  it('does not poll Postgres every second and uses the 60 minute safety sweep', async () => {
-    const { service, execute } = createService();
+  it(
+    'does not poll Postgres every second and uses the 60 minute safety sweep',
+    async () => {
+      const { service, execute } = createService();
 
-    service.onApplicationBootstrap();
-    await jest.advanceTimersByTimeAsync(0);
-    expect(execute).toHaveBeenCalledTimes(1);
+      service.onApplicationBootstrap();
+      await jest.advanceTimersByTimeAsync(0);
+      expect(execute).toHaveBeenCalledTimes(1);
 
-    await jest.advanceTimersByTimeAsync(59 * 60_000);
-    expect(execute).toHaveBeenCalledTimes(1);
+      await jest.advanceTimersByTimeAsync(59 * 60_000);
+      expect(execute).toHaveBeenCalledTimes(1);
 
-    await jest.advanceTimersByTimeAsync(60_000);
-    expect(execute).toHaveBeenCalledTimes(2);
+      await jest.advanceTimersByTimeAsync(60_000);
+      expect(execute).toHaveBeenCalledTimes(2);
 
-    service.onApplicationShutdown();
-  });
+      service.onApplicationShutdown();
+    },
+  );
 
   it('rejects safety sweep values below ten minutes', async () => {
     const { service, execute } = createService({
