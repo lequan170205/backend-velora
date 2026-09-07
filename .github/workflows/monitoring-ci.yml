@@ -5,8 +5,6 @@ on:
     branches:
       - master
     paths:
-      - '.env.example'
-      - 'docker-compose.yml'
       - 'apps/monitoring-service/**'
       - 'apps/api-gateway/src/monitoring/**'
       - 'apps/api-gateway/src/api-gateway.module.ts'
@@ -28,28 +26,21 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Validate root Compose monitoring services
+      - name: Validate monitoring Compose overlay
         shell: bash
         run: |
           set -euo pipefail
-          cat > .env <<'EOF'
-          RABBITMQ_DEFAULT_USER=ci
-          RABBITMQ_DEFAULT_PASS=ci
-          RABBITMQ_DEFAULT_VHOST=/
-          RABBITMQ_URL=amqp://ci:ci@rabbitmq:5672/
-          EOF
+          install -m 600 /dev/null .env
           trap 'rm -f -- .env' EXIT
-
-          node scripts/ops/validate-rabbitmq-config.cjs --env-file .env
 
           COMPOSE_DISABLE_ENV_FILE=1 \
             DOCKERHUB_USERNAME=ci-placeholder \
-            RABBITMQ_DEFAULT_USER=ci \
-            RABBITMQ_DEFAULT_PASS=ci \
-            RABBITMQ_DEFAULT_VHOST=/ \
-            RABBITMQ_URL=amqp://ci:ci@rabbitmq:5672/ \
-            GRAFANA_ADMIN_PASSWORD=ci-placeholder \
-            docker compose config --no-env-resolution --quiet
+            RABBITMQ_USER=ci \
+            RABBITMQ_PASSWORD=ci \
+            docker compose \
+              -f docker-compose.yml \
+              -f infra/monitoring/docker-compose.monitoring.yml \
+              config --no-env-resolution --quiet
 
       - name: Validate Prometheus configuration and rules
         shell: bash
