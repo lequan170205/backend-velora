@@ -38,11 +38,9 @@ import { ScheduleModule } from '@nestjs/schedule';
     RecommendationTelemetryController,
     MonitoringHealthController,
     MetricsController,
-    SystemMetricsController,
   ],
   providers: [
     PrometheusMetricsService,
-    PrometheusQueryService,
     CallTelemetryTokenService,
     PrismaService,
     MonitoringPrismaService,
