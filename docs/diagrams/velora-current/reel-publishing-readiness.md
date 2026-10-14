@@ -117,6 +117,12 @@ python3 scripts/diagrams/validate_reel_exports.py
 
 `export_drawio_figures.py` invokes the official native draw.io desktop exporter. The release recheck used version 32.4.1 with a light theme and uncompressed editable payloads. No production runtime dependency was added. The partial DSH renderer and its wrapper were removed from delivery.
 
+## Release integration checks
+
+The scoped commits were integrated in isolated clean checkouts based on the current remote backend master and mobile main, preserving unrelated working-tree edits and recent mobile font/auth fixes. The integrated backend passed all five service builds and 9 focused suites / 63 tests. The integrated mobile passed TypeScript, lint, 73 focused tests (including the current font contract), and the full tracked-source suite: 393 passed, zero failed, three TODO. Android export is checked separately after preparing a physical dependency directory; Metro cannot use the initial external dependency symlink. The clone does not include the caller's untracked generated Android manifest; its earlier receiver-contract failure is not claimed fixed or device-verified. Source/export validation also passed against the integrated repository sources: 48 payloads plus combined, root legality, 15 visible exports, 249 bounded references.
+
+The first additive migration now declares a PostgreSQL UUID default, tested with a legacy raw SQL insert omitting publishIntentId. All 32 migrations were replayed in disposable PostgreSQL and all six integration tests passed. Production preflight found exactly the 27 historical migrations with matching checksums, no failed migration, and the five intended additions pending; the production runtime uses a direct connection with connection_limit=1 and provides gen_random_uuid(). Production application requires a separate executed receipt, not inference from these checks.
+
 ## Diagram recheck (2026-10-14)
 
 The previous fallback export did not satisfy visual/template acceptance. It was replaced with native draw.io 32.4.1 export. All 15 changed pages were rechecked against the committed figure families and unchanged pages 18, 14 and 05: original architecture/DFD palette, open-ended stores, ER cardinality annotations, and Arial 15 black/white UML frames/lifelines/message arrows are retained. Page 02 label/icon collisions and mid-word wrapping are corrected. Page 13 operational lease cells are inside the legal graph root. New sequence guards and changed share routes have direct source evidence.
