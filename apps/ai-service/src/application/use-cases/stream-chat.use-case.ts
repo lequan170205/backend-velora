@@ -11,7 +11,10 @@ import type {
 } from '@ai/domain/interfaces/rag-chat-workflow.interface';
 import type { AiRecommendedReel } from '@common/ai/dtos/ask-question-response.dto';
 import type { AiChatMemoryContext } from '@common/ai/interfaces/chat-memory-context.interface';
+import { DEFAULT_IMAGE_ONLY_QUESTION } from '@common/ai/chat-image';
+import type { AskQuestionImage } from '@common/ai/dtos/ask-question.dto';
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import { DescribeChatImagesUseCase } from './describe-chat-images.use-case';
 
 export interface StreamChatResult {
   answer: string;
@@ -32,6 +35,8 @@ export class StreamChatUseCase {
     private readonly refuseRagInputUseCase: RefuseRagInputUseCase,
     @Optional()
     private readonly classifyRagInputUseCase?: ClassifyRagInputUseCase,
+    @Optional()
+    private readonly describeChatImagesUseCase?: DescribeChatImagesUseCase,
   ) {}
 
   async execute(input: {
@@ -48,16 +53,12 @@ export class StreamChatUseCase {
       input.message.trim() || (hasImages ? DEFAULT_IMAGE_ONLY_QUESTION : '');
 
     // Checked before admission: a refused message needs neither a model slot nor a place in the queue.
-    const refusal = this.refuseRagInputUseCase.execute({
-      message: input.message,
-    });
+    const refusal = this.refuseRagInputUseCase.execute({ message });
     // The model-based check runs only when the pattern check let the message through,
     // so a message the patterns already refuse never costs a model call.
     const classification = refusal.refuse
       ? undefined
-      : await this.classifyRagInputUseCase?.execute({
-          message: input.message,
-        });
+      : await this.classifyRagInputUseCase?.execute({ message });
     if (refusal.refuse || classification?.refuse) {
       this.logger.warn(
         `[Guardrail] mode=enforce blocked=true input=${[...refusal.codes, ...(classification?.codes ?? [])].join(',') || '-'}`,
